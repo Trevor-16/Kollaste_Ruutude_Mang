@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<title>Kollaste ja Oranžide Ruutude Mäng</title>
+<style>
+body { margin:0; height:100vh; background:#222; font-family:sans-serif; color:white; overflow:hidden; }
+.ruut { width:50px; height:50px; position:absolute; border-radius:8px; cursor:pointer; }
+#skoor, #aeg { position:absolute; top:10px; font-size:24px; display:none; }
+#skoor{left:10px;} #aeg{left:150px;}
+#juhis { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center;}
+#startbtn{padding:12px 25px; font-size:20px; cursor:pointer; margin-top:15px;}
+#gameover{display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:40px; text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="skoor">Skoor: 0</div>
+<div id="aeg">Aeg: 60</div>
+
+<div id="juhis">
+<h2>Juhised:</h2>
+<p>Kollased ruudud kaovad 1 sek pärast.</p>
+<p>Oranžid ruudud kaovad 10 sek pärast.</p>
+<p>Oranzi ruudu vajutamine = mäng läbi.</p>
+<p>Mäng kestab 1 minuti.</p>
+<button id="startbtn">Alusta mängu</button>
+</div>
+
+<div id="gameover"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let skoor = 0;
+let alive = false;
+let spawnTimer, gameTimer;
+let timeLeft = 60;
+
+// -----------------------
+// Ruutude loomine
+// -----------------------
+function looRuut() {
+    if (!alive) return;
+
+    const ruut = document.createElement("div");
+    ruut.className = "ruut";
+
+    const rnd = Math.random();
+    let onKollane, onValge = false;
+
+    if (rnd < 0.005) {
+        onValge = true;
+        onKollane = false;
+    } else if (rnd < 0.605) {
+        onKollane = true;
+    } else {
+        onKollane = false;
+    }
+
+    ruut.style.background = onValge ? "white" : (onKollane ? "yellow" : "orange");
+    ruut.style.left = Math.random() * (window.innerWidth - 50) + "px";
+    ruut.style.top = Math.random() * (window.innerHeight - 50) + "px";
+
+    ruut.onclick = () => {
+        if (!alive) return;
+
+        if (onKollane) {
+            skoor++;
+            document.getElementById("skoor").innerText = "Skoor: " + skoor;
+            ruut.remove();
+        } else if (onValge) {
+            skoor += 100;
+            document.getElementById("skoor").innerText = "Skoor: " + skoor;
+            ruut.remove();
+        } else {
+            lõpetaMäng("Vajutasid oranži ruutu!<br>Skoor: " + skoor, true);
+        }
+    };
+
+    document.body.appendChild(ruut);
+
+    if (onKollane || onValge)
+        setTimeout(() => { if (alive) ruut.remove(); }, 1000);
+    else
+        setTimeout(() => { if (alive) ruut.remove(); }, 10000);
+}
+
+// -----------------------
+// Mängu algus
+// -----------------------
+function alustaMängu() {
+    alive = true;
+    skoor = 0;
+    timeLeft = 60;
+
+    document.getElementById("juhis").style.display = "none";
+    document.getElementById("skoor").style.display = "block";
+    document.getElementById("aeg").style.display = "block";
+    document.getElementById("skoor").innerText = "Skoor: 0";
+    document.getElementById("aeg").innerText = "Aeg: 60";
+    document.getElementById("gameover").style.display = "none";
+
+    spawnTimer = setInterval(looRuut, 700);
+
+    gameTimer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("aeg").innerText = "Aeg: " + timeLeft;
+
+        if (timeLeft <= 0) {
+            lõpetaMäng("Aeg läbi!<br>Skoor: " + skoor, true);
+        }
+    }, 1000);
+}
+
+// -----------------------
+// Mängu lõpp
+// -----------------------
+function lõpetaMäng(teade, tagasi) {
+    alive = false;
+    clearInterval(spawnTimer);
+    clearInterval(gameTimer);
+    document.querySelectorAll(".ruut").forEach(r => r.remove());
+
+    const g = document.getElementById("gameover");
+    g.innerHTML = teade;
+    g.style.display = "block";
+
+    if (tagasi) {
+        setTimeout(() => {
+            g.style.display = "none";
+            document.getElementById("juhis").style.display = "block";
+            document.getElementById("skoor").style.display = "none";
+            document.getElementById("aeg").style.display = "none";
+        }, 2000);
+    }
+}
+
+document.getElementById("startbtn").addEventListener("click", alustaMängu);
+
+});
+</script>
+
+</body>
+</html>
